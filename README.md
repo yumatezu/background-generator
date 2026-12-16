@@ -1,174 +1,101 @@
 # Prism Background Generator
 
-A browser-based wallpaper generator that arranges the Prism character (filled and
-outline variants) or circles into random and structured patterns. Generate,
-pause, resume, or finish a pattern, then download it as PNG, JPEG, or editable SVG.
+A browser-based procedural graphics tool for creating colorful, customizable wallpapers using the Prism character, geometric shapes, and spatial sampling algorithms.
 
-![Example Prism Pop background](examples/prism-pop.png)
+Prism Background Generator combines generative art with computational geometry, producing layouts that range from organic, randomized distributions to structured lattices and spirals. Everything runs locally in the browser, from pattern generation to high-resolution image export.
 
-This version refactors the original single-page generator into native JavaScript
-modules. It is a static website with no backend, no required package downloads,
-no CDN dependencies, and no build step.
+![A Full HD wallpaper generated using Poisson disc sampling and the Prism Pop palette](examples/prism-pop.png)
 
-## Run locally
+## Features
 
-Use a local HTTP server because native JavaScript modules must be served over HTTP,
-rather than opened directly from the filesystem.
+- **11 sampling algorithms** for organic patterns, space-filling curves, spirals, and geometric grids
+- **Customizable artwork** — filled and outlined Prism characters, mixed variants, and circles
+- **Color controls** — curated palettes, full-spectrum randomization, and custom background and foreground colors
+- **Geometry controls** — adjustable density, size variation, and rotation
+- **Interactive generation** — animated placement with pause, resume, speed adjustment, and accelerated completion
+- **High-resolution output** — presets for desktop and mobile wallpapers, including Full HD, QHD, and 4K, plus custom dimensions
+- **PNG, JPEG, and SVG export** — raster images or scalable vector artwork
+- **Responsive interface** — works on desktop and mobile browsers
 
-With Python 3:
+## Sampling algorithms
 
-```sh
+| Category | Algorithms |
+| --- | --- |
+| Organic sampling | Poisson Disc, Organic Flow Field, Mitchell's Best-Candidate, Random Rejection |
+| Curves and spirals | Hilbert Curve, Golden Spiral (Phyllotaxis), Archimedean Spiral |
+| Structured layouts | Hexagonal Grid, Honeycomb, Square Grid, Concentric Rings |
+
+Organic algorithms use circular clearance approximations and a spatial grid to accelerate collision and nearest-neighbor queries. Structured layouts retain ordered placement, allowing overlapping artwork when randomized sizes exceed the lattice spacing.
+
+## Technical overview
+
+The application is built with **HTML, CSS, native JavaScript ES modules, Canvas 2D, and SVG**, without external runtime dependencies, a backend, or a build pipeline.
+
+```mermaid
+flowchart LR
+    A[Configuration] --> B[Generation controller]
+    B --> C[Sampling engine]
+    C <--> D[Sampling algorithms]
+    C <--> E[Spatial grid]
+    C --> F[Point records]
+    F --> G[Canvas renderer]
+    F --> H[SVG renderer]
+    I[Shared vector artwork] --> G
+    I --> H
+    G --> J[Live preview / PNG / JPEG]
+    H --> K[SVG export]
+```
+
+- **Incremental generation:** sampling and rendering are scheduled in small batches using `requestAnimationFrame`, allowing generation to be paused or resumed.
+- **Spatial indexing:** point placement uses neighborhood queries rather than comparing every candidate against every existing point.
+- **Shared geometry:** Canvas previews and vector exports use the same Prism artwork definitions, ensuring consistent shapes across formats.
+- **Efficient rendering:** a bounded sprite cache and offscreen Canvas layer reduce repeated drawing work.
+- **Extensible algorithms:** each algorithm is an independent generator function registered through a common interface.
+
+### Project structure
+
+```text
+background-generator/
+├── index.html             # Application interface
+├── styles/                # Theme and responsive layout
+├── src/
+│   ├── main.js             # Application entry point
+│   ├── config.js           # Defaults, palettes and presets
+│   ├── algorithms/         # Sampling algorithms and registry
+│   ├── core/               # Point placement and scheduling
+│   ├── render/             # Artwork, Canvas, SVG and exports
+│   └── ui/                 # Controls and workspace
+├── examples/               # Generated wallpaper examples
+├── tests/                  # Automated tests
+└── .github/workflows/      # Continuous integration
+```
+
+## Getting started
+
+Clone the repository and serve it with any static HTTP server:
+
+```bash
+git clone https://github.com/yumatezu/background-generator.git
+cd background-generator
 python3 -m http.server 8000
 ```
 
-On Windows, if Python is installed via the Python launcher:
+Open [http://localhost:8000](http://localhost:8000) in a modern browser. No package installation or compilation is required.
 
-```powershell
-py -m http.server 8000
-```
+On Windows, `py -m http.server 8000` can be used with the Python launcher.
 
-Open http://localhost:8000.
+## Development
 
-Alternatively, `npm run dev` starts the Python 3 server. Node.js 20+ is needed
-only for running the automated tests.
+New sampling algorithms can be implemented as generator functions and registered in [`src/algorithms/index.js`](src/algorithms/index.js). Palettes, presets, and configuration limits are managed in [`src/config.js`](src/config.js), while vector artwork is defined in [`src/render/shapes.js`](src/render/shapes.js).
 
-## Deploy to GitHub Pages
+Run the test suite with Node.js 20 or newer:
 
-The project is ready for the `yumatezu/background-generator` repository. Commit
-the **contents** of this folder to the root of that repository, including
-`.nojekyll` and the hidden `.github/` folder. No compiled output is necessary.
-
-In the repository's GitHub Pages settings, choose deployment from a branch,
-select your default branch (usually `main`), and select `/ (root)` as its source.
-The usual project page address is:
-
-https://yumatezu.github.io/background-generator/
-
-All paths use relative URLs, so the site also works under a different repository
-name or a custom domain. GitHub Pages configuration and publication are separate
-from this source package; they are not performed by the code.
-
-## How it is organized
-
-```
-background-generator/
-├── index.html                  # Semantic HTML, controls, and preview
-├── styles/
-│   └── main.css                 # Theme variables, layout, responsive behavior
-├── src/
-│   ├── main.js                  # Application entry point; connects UI and engine
-│   ├── config.js                # Defaults, validation, limits, palettes, swatches
-│   ├── algorithms/
-│   │   ├── index.js             # Algorithm registry and UI menu metadata
-│   │   ├── organic.js           # Poisson, flow field, Mitchell, rejection
-│   │   ├── curves.js            # Hilbert, phyllotaxis, Archimedean spiral
-│   │   └── grids.js             # Hex, honeycomb, square, concentric rings
-│   ├── core/
-│   │   ├── sampler.js           # Point attributes and algorithm execution
-│   │   ├── spatial-grid.js      # Collision and nearest-neighbor queries
-│   │   └── generator.js         # Animation scheduling and playback lifecycle
-│   ├── render/
-│   │   ├── shapes.js            # Single source of truth for Prism vector artwork
-│   │   ├── canvas.js            # Cached sprite renderer and preview animation
-│   │   ├── svg.js               # Vector serialization and artwork previews
-│   │   └── export.js            # PNG, JPEG and SVG download handlers
-│   └── ui/
-│       ├── controls.js          # Form defaults, listeners, and state snapshots
-│       └── workspace.js         # Responsive sidebar, preview size and status
-├── examples/
-│   └── prism-pop.png            # Sample generated wallpaper
-├── tests/
-│   ├── sampler.test.js          # Algorithms, collisions, configuration, SVG
-│   └── generator.test.js        # Playback scheduling and lifecycle
-├── .github/workflows/test.yml  # Automated tests on GitHub Actions
-├── .nojekyll
-└── package.json
-```
-
-### Architectural flow
-
-The settings panel captures an immutable configuration when Regenerate is clicked.
-The entry point passes that configuration to the generation controller. The
-controller advances a sampler in small animation-frame batches. The sampler uses
-a selected algorithm and a spatial grid to create point records, then hands
-accepted records to the Canvas renderer. The vector exporter serializes the same
-records with the same shape geometry, independently of Canvas.
-
-Settings changes take effect on the next regeneration; animation speed takes effect
-during generation. Exports are snapshots of the points placed so far. Raster
-exports settle their current animation before encoding; SVG uses the final shapes.
-
-### Common changes
-
-| Change | File |
-| --- | --- |
-| Add or edit a palette, resolution preset, or swatch | `src/config.js` |
-| Change default image size or density | `src/config.js` |
-| Change the Prism artwork | `src/render/shapes.js` |
-| Add a new sampling algorithm | `src/algorithms/` and `src/algorithms/index.js` |
-| Change animation duration/easing | `src/render/canvas.js` |
-| Change generation speed or scheduling | `src/core/generator.js` |
-| Add an export format | `src/render/export.js`, `index.html` |
-| Restyle the controls or workspace | `styles/main.css` |
-| Change the settings panel | `index.html`, `src/ui/controls.js` |
-
-### Add an algorithm
-
-Each algorithm is a generator function that accepts a Sampler. Call
-`sampler.place(x, y)` to construct and store a point if the candidate is valid.
-Yield the accepted point (or `null` if rejected). Returning ends generation,
-so no algorithm needs to manage animation or update the DOM itself.
-
-For example:
-
-```js
-export function* diagonal(sampler) {
-  const { width, height, prismSize, gap } = sampler.config;
-  const step = prismSize + gap;
-
-  for (let x = 0; x < width; x += step) {
-    yield sampler.place(x, x / width * height);
-  }
-}
-```
-
-Import the function into `src/algorithms/index.js` and register an entry with
-a unique ID, a label, and the function:
-
-```js
-{ id: 'diagonal', label: 'Diagonal Line', generate: diagonal }
-```
-
-It automatically appears in the selection menu. Add tests covering its visual
-bounds or layout invariants. The Sampler also exposes `radius()`, `random()`
-(an injectable random function), and `grid.nearestDistanceSquared(x, y)`.
-
-## Testing
-
-```sh
+```bash
 npm test
 ```
 
-No install is necessary. Node's built-in test runner checks all eleven sampling
-algorithms, configuration limits, point clearance, artwork serialization and
-generation lifecycle. GitHub Actions runs the same tests after pushes and pull requests.
+The tests cover all 11 sampling algorithms, configuration validation, spatial collision detection, SVG serialization, and the generation lifecycle. Tests are also configured to run on GitHub Actions.
 
-For a manual browser smoke test, load the page, pause/resume, finish, test all
-three downloads, change the settings and regenerate, then resize to mobile width.
+## Limitations
 
-## Notes and intentional behavior
-
-- Random layouts and colors vary from one generation to another.
-- Organic sampling uses approximate circular bounding radii rather than exact
-  silhouette collision detection. Fixed-lattice layouts intentionally preserve
-  grid positions even with random sizes, so they can have overlapping artwork.
-- Finish Instantly prioritizes speed but yields between batches so the browser
-  can remain responsive. Very large or dense images may still take time and
-  consume substantial memory; reduce the resolution/size density if needed.
-- PNG and JPEG are raster images; SVG uses reusable vector symbols, not a
-  raster screenshot. The on-screen preview is scaled without reducing the
-  resolution of the actual output.
-- The artwork and algorithms are preserved from the supplied page, with a
-  refreshed dependency-free stylesheet, bounded sprite cache, and minor
-  implementation differences. Generated images are not pixel-identical to the
-  original random output.
+Very large canvases and dense patterns can require substantial browser memory and processing time. The placement model uses approximate bounding circles, rather than exact silhouette collisions. Generated patterns are randomized, so regenerating with the same settings produces a different result.
