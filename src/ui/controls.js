@@ -2,6 +2,7 @@ import {
   DEFAULT_CONFIG, DEFAULT_SPEED, LIMITS, PALETTES, RESOLUTIONS, BACKGROUND_SWATCHES, PRISM_SWATCHES,
   clampInteger, densityToClearance, normalizeConfig,
 } from '../config.js';
+import { HARMONIES, PALETTE_SIZE_RANGE, normalizePaletteSettings } from '../core/palette.js';
 import { ALGORITHM_GROUPS } from '../algorithms/index.js';
 import { previewMarkup } from '../render/svg.js';
 
@@ -23,7 +24,8 @@ export class Controls {
     this.fields = {
       width: element('resW'), height: element('resH'), baseImage: element('baseImage'),
       bgColor: element('bgColor'), baseColor: element('baseColor'), randomColors: element('randomColors'),
-      colorPalette: element('colorPalette'), algorithm: element('algorithm'), prismSize: element('prismSize'),
+      colorPalette: element('colorPalette'), paletteHarmony: element('paletteHarmony'),
+      paletteSize: element('paletteSize'), algorithm: element('algorithm'), prismSize: element('prismSize'),
       randomSize: element('randomSize'), randomRotations: element('randomRotations'), density: element('density'),
     };
     this.speed = element('animSpeed');
@@ -41,6 +43,10 @@ export class Controls {
     }
     this.preset.append(option('custom', 'Custom dimensions…'));
     for (const [id, palette] of Object.entries(PALETTES)) this.fields.colorPalette.append(option(id, palette.name));
+    for (const [id, label] of Object.entries(HARMONIES)) this.fields.paletteHarmony.append(option(id, label));
+    for (let count = PALETTE_SIZE_RANGE[0]; count <= PALETTE_SIZE_RANGE[1]; count++) {
+      this.fields.paletteSize.append(option(count, `${count}`));
+    }
     for (const group of ALGORITHM_GROUPS) {
       const optgroup = document.createElement('optgroup');
       optgroup.label = group.label;
@@ -92,14 +98,47 @@ export class Controls {
   }
 
   syncColorMode() {
+    this.syncPaletteOptions();
     const isRandom = this.fields.randomColors.checked;
     this.fields.colorPalette.disabled = !isRandom;
+    const isGenerated = isRandom && this.fields.colorPalette.value === 'generated';
+    element('generatedPaletteControls').hidden = !isGenerated;
+    this.fields.paletteHarmony.disabled = !isGenerated;
+    this.fields.paletteSize.disabled = !isGenerated;
     element('baseColorWrapper').classList.toggle('is-muted', isRandom);
     for (const [id, key] of [['bgSwatches', 'bgColor'], ['prismSwatches', 'baseColor']]) {
       for (const button of element(id).querySelectorAll('button')) {
         const pressed = button.dataset.color === this.fields[key].value && (key !== 'baseColor' || !isRandom);
         button.setAttribute('aria-pressed', String(pressed));
       }
+    }
+  }
+
+  syncPaletteOptions() {
+    const harmony = this.fields.paletteHarmony.value;
+    for (const option of this.fields.paletteSize.options) {
+      option.disabled = normalizePaletteSettings(harmony, option.value).count !== Number(option.value);
+    }
+    this.fields.paletteSize.value = normalizePaletteSettings(harmony, this.fields.paletteSize.value).count;
+  }
+
+  showPalette(palette, config) {
+    const wrapper = element('activePalette');
+    const strip = element('activePaletteSwatches');
+    // The preview reflects the wallpaper in use, not unapplied settings.
+    wrapper.hidden = !palette.colors;
+    strip.replaceChildren();
+    if (!palette.colors) return;
+    const name = palette.harmony ? HARMONIES[palette.harmony]
+      : config.randomColors ? PALETTES[config.colorPalette].name : 'Single color';
+    element('activePaletteName').textContent = name;
+    strip.setAttribute('aria-label', `Current palette: ${palette.colors.join(', ')}`);
+    for (const color of palette.colors) {
+      const swatch = document.createElement('span');
+      swatch.style.backgroundColor = color;
+      swatch.title = color;
+      swatch.setAttribute('aria-hidden', 'true');
+      strip.append(swatch);
     }
   }
 
@@ -160,6 +199,8 @@ export class Controls {
       this.syncColorMode();
     });
     this.fields.randomColors.addEventListener('change', () => this.syncColorMode());
+    this.fields.colorPalette.addEventListener('change', () => this.syncColorMode());
+    this.fields.paletteHarmony.addEventListener('change', () => this.syncPaletteOptions());
     for (const range of [this.speed, this.fields.density, this.fields.prismSize]) {
       range.addEventListener('input', () => this.refreshLabels());
     }

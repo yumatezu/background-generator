@@ -81,6 +81,22 @@
       </label>
       <label class="sr-only" for="colorPalette">Color palette</label>
       <select id="colorPalette"></select>
+      <div id="generatedPaletteControls" class="palette-settings" hidden>
+        <label for="paletteHarmony">Harmony
+          <select id="paletteHarmony"></select>
+        </label>
+        <label for="paletteSize">Colors
+          <select id="paletteSize"></select>
+        </label>
+        <p class="muted">Regenerate to create a new palette.</p>
+      </div>
+      <div id="activePalette" class="palette-preview" hidden>
+        <div class="palette-preview-heading">
+          <span>Palette in use</span>
+          <span id="activePaletteName"></span>
+        </div>
+        <div id="activePaletteSwatches" class="palette-preview-swatches" role="img" aria-label="Current palette"></div>
+      </div>
     </section>
 
     <section class="section">

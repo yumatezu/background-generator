@@ -122,6 +122,15 @@ input[type="color"] { width: 28px; height: 26px; padding: 0; background: none; b
 .switch:checked { background: #0891b2; }
 .switch:checked::after { transform: translateX(14px); }
 #colorPalette { margin-top: 8px; font-size: 12px; }
+.palette-settings { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 6px 8px; margin-top: 10px; }
+.palette-settings label { color: var(--muted); font-size: 11px; min-width: 0; }
+.palette-settings select { display: block; margin-top: 4px; }
+.palette-settings .muted { grid-column: 1 / -1; }
+.palette-preview { margin-top: 12px; }
+.palette-preview-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; margin-bottom: 6px; }
+#activePaletteName { text-align: right; color: var(--secondary); }
+.palette-preview-swatches { display: flex; height: 26px; overflow: hidden; border-radius: 6px; border: 1px solid var(--border-active); }
+.palette-preview-swatches span { flex: 1; min-width: 0; }
 .muted { color: var(--muted); font-size: 11px; line-height: 1.5; margin-top: 3px; }
 
 .workspace {

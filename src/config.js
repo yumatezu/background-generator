@@ -1,5 +1,8 @@
+import { normalizePaletteSettings, DEFAULT_PALETTE_SIZE } from './core/palette.js';
+
 /** User-editable defaults and palette definitions (no browser dependencies). */
 export const PALETTES = {
+  generated: { name: 'Random harmonious palette', colors: null },
   prismPop: { name: 'Prism Pop (Cyan, Mint, Pink, Lemon)', colors: ['#00FFFF', '#38BDF8', '#34D399', '#F472B6', '#FACC15', '#A78BFA', '#FB923C'] },
   pastel: { name: 'Soft Pastel Candy', colors: ['#93C5FD', '#A7F3D0', '#FBCFE8', '#FDE68A', '#DDD6FE', '#FED7AA', '#BAE6FD'] },
   cyberpunk: { name: 'Vibrant Neon', colors: ['#00F5D4', '#00BBF9', '#F15BB5', '#FEE440', '#9B5DE5', '#FF2A6D'] },
@@ -24,7 +27,7 @@ export const RESOLUTIONS = [
 export const DEFAULT_CONFIG = Object.freeze({
   width: 1920, height: 1080, baseImage: 'both',
   bgColor: '#0f172a', baseColor: '#00ffff', randomColors: true,
-  colorPalette: 'prismPop', algorithm: 'poisson', prismSize: 50,
+  colorPalette: 'prismPop', paletteHarmony: 'random', paletteSize: DEFAULT_PALETTE_SIZE, algorithm: 'poisson', prismSize: 50,
   randomSize: true, randomRotations: true, density: 80,
 });
 
@@ -54,6 +57,9 @@ export function normalizeConfig(input = {}) {
   }
   if (!Object.hasOwn(PALETTES, config.colorPalette)) config.colorPalette = DEFAULT_CONFIG.colorPalette;
   if (!['both', 'filled', 'outline', 'circles'].includes(config.baseImage)) config.baseImage = DEFAULT_CONFIG.baseImage;
+  const paletteSettings = normalizePaletteSettings(config.paletteHarmony, config.paletteSize);
+  config.paletteHarmony = paletteSettings.harmony;
+  config.paletteSize = paletteSettings.count;
   config.gap = densityToClearance(config.density);
   return Object.freeze(config);
 }

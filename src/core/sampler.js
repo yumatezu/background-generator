@@ -1,6 +1,7 @@
 import { PALETTES, normalizeConfig } from '../config.js';
 import { createAlgorithm } from '../algorithms/index.js';
 import { SpatialGrid, isVisible } from './spatial-grid.js';
+import { generatePalette } from './palette.js';
 
 /** Each sampler owns one generation. Algorithms yield a point or null per work step. */
 export class Sampler {
@@ -8,6 +9,13 @@ export class Sampler {
     this.config = normalizeConfig(config);
     this.random = random;
     this.points = [];
+    const c = this.config;
+    // Resolve the palette exactly once. All placed prisms and exports share it.
+    this.palette = !c.randomColors
+      ? Object.freeze({ harmony: null, colors: Object.freeze([c.baseColor]) })
+      : c.colorPalette === 'generated'
+        ? generatePalette({ harmony: c.paletteHarmony, count: c.paletteSize, background: c.bgColor }, random)
+        : Object.freeze({ harmony: null, colors: PALETTES[c.colorPalette].colors });
     this.grid = new SpatialGrid(this.config);
     this.iterator = createAlgorithm(this.config.algorithm, this);
   }
@@ -22,7 +30,7 @@ export class Sampler {
     const c = this.config;
     if (collision ? !this.grid.canPlace(x, y, radius) : !isVisible(x, y, radius, c.width, c.height)) return null;
 
-    const palette = PALETTES[c.colorPalette].colors;
+    const palette = this.palette.colors;
     const color = !c.randomColors ? c.baseColor : palette
       ? palette[Math.floor(this.random() * palette.length)]
       : `hsl(${Math.floor(this.random() * 360)}, 88%, 62%)`;

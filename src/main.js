@@ -17,6 +17,7 @@ try {
 
   function regenerate() {
     generator.start(controls.read());
+    if (generator.status !== 'error') controls.showPalette(generator.sampler.palette, generator.sampler.config);
     workspace.fit();
     if (workspace.mobile.matches) workspace.setSidebar(false);
   }
