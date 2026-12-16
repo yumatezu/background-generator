@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Generate random Prism backgrounds with customizable patterns, colors, and high-resolution image exports.">
+  <title>Prism Background Generator</title>
+  <link rel="stylesheet" href="./styles/main.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <button type="button" id="sidebarBackdrop" class="backdrop" aria-label="Close controls" hidden></button>
+  <aside id="configSidebar" class="sidebar" aria-label="Configuration">
+    <header class="sidebar-header">
+      <h1>Prism Background Generator</h1>
+      <button type="button" id="btnCloseSidebar" class="icon-button" title="Hide controls" aria-label="Hide controls">‹</button>
+    </header>
+
+    <section class="section">
+      <div class="field-heading">
+        <label for="baseImage">Base image</label>
+        <span id="basePreviewHint" class="hint"></span>
+      </div>
+      <select id="baseImage">
+        <option value="both">Both (Random Mix)</option>
+        <option value="filled">Simple Prism</option>
+        <option value="outline">Prism Outline</option>
+        <option value="circles">Circles (None Selected)</option>
+      </select>
+      <div class="preview-options" aria-label="Toggle prism artwork">
+        <button type="button" id="basePreviewFilled" class="preview-option" aria-pressed="true">
+          <span class="preview-check" aria-hidden="true">✓</span>
+          <span class="preview-art"></span>
+          <span>Simple prism</span>
+        </button>
+        <button type="button" id="basePreviewOutline" class="preview-option" aria-pressed="true">
+          <span class="preview-check" aria-hidden="true">✓</span>
+          <span class="preview-art"></span>
+          <span>Prism outline</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="section">
+      <label class="field-heading" for="resPreset">Canvas resolution</label>
+      <select id="resPreset"></select>
+      <div class="dimension-grid">
+        <label>Width (px)<input type="number" id="resW" inputmode="numeric"></label>
+        <button type="button" id="btnSwapDims" class="secondary" title="Swap width and height" aria-label="Swap width and height">⇄</button>
+        <label>Height (px)<input type="number" id="resH" inputmode="numeric"></label>
+      </div>
+    </section>
+
+    <section class="section playback">
+      <button type="button" id="btnStart" class="primary">Regenerate</button>
+      <div class="two-col">
+        <button type="button" id="btnPause" class="pause">Pause</button>
+        <button type="button" id="btnInstant" class="finish">Finish Instantly</button>
+      </div>
+      <div class="range-field speed-field">
+        <label class="field-heading" for="animSpeed">Animation speed <output id="speedVal" for="animSpeed"></output></label>
+        <input type="range" id="animSpeed">
+      </div>
+    </section>
+
+    <section class="section panel">
+      <h2 class="field-heading">Colors &amp; palette</h2>
+      <div class="two-col">
+        <label class="color-field"><input type="color" id="bgColor">Background</label>
+        <label class="color-field" id="baseColorWrapper"><input type="color" id="baseColor">Prism fill</label>
+      </div>
+      <div class="swatch-row">
+        <span>Background</span><div id="bgSwatches" class="swatches"></div>
+      </div>
+      <div class="swatch-row">
+        <span>Prism</span><div id="prismSwatches" class="swatches"></div>
+      </div>
+      <label class="switch-row separated">
+        <span>Randomise colours</span><input type="checkbox" class="switch" id="randomColors">
+      </label>
+      <label class="sr-only" for="colorPalette">Color palette</label>
+      <select id="colorPalette"></select>
+    </section>
+
+    <section class="section">
+      <label class="field-heading" for="algorithm">Sampling algorithm</label>
+      <select id="algorithm"></select>
+    </section>
+
+    <section class="section panel">
+      <div class="range-field">
+        <label class="field-heading" for="prismSize">Prism size <output id="prismSizeVal" for="prismSize"></output></label>
+        <input type="range" id="prismSize">
+      </div>
+      <label class="switch-row separated">
+        <span>Randomise size <small>Varies from 0.5× to 1.5×</small></span>
+        <input type="checkbox" class="switch" id="randomSize">
+      </label>
+      <label class="switch-row separated">
+        <span>Randomise rotations <small>Rotates each prism 0° to 360°</small></span>
+        <input type="checkbox" class="switch" id="randomRotations">
+      </label>
+    </section>
+    <section class="section range-field">
+      <label class="field-heading" for="density">Density <output id="densityVal" for="density"></output></label>
+      <input type="range" id="density">
+      <p class="muted">Controls the minimum gap for organic layouts and the spacing of grids.</p>
+    </section>
+  </aside>
+
+  <main class="workspace">
+    <header class="workspace-header">
+      <button type="button" id="btnToggleSidebar" class="pill" aria-controls="configSidebar" aria-expanded="true">
+        <span aria-hidden="true" class="controls-icon">☷</span><span id="toggleSidebarLabel">Hide Controls</span>
+      </button>
+      <div class="status pill">
+        <span id="statusDot" class="status-dot" data-status="idle"></span>
+        <span id="statusText" role="status">Ready</span>
+        <span class="status-separator" aria-hidden="true"></span>
+        <span class="count"><span id="shapeCount">0</span> prisms</span>
+      </div>
+    </header>
+    <div id="canvasWorkspace" class="canvas-stage">
+      <canvas id="outputCanvas" width="1920" height="1080" aria-label="Generated background preview">
+        Your browser does not support Canvas 2D.
+      </canvas>
+    </div>
+    <div id="exportBar" class="export-bar">
+      <span class="export-label">Download</span>
+      <button type="button" class="secondary" data-export="png" disabled>PNG</button>
+      <button type="button" class="secondary" data-export="jpeg" disabled>JPEG</button>
+      <button type="button" class="secondary" data-export="svg" disabled>SVG</button>
+    </div>
+  </main>
+  <dialog id="messageBox">
+    <h2 id="messageTitle">Notice</h2>
+    <p id="messageText"></p>
+    <form method="dialog"><button type="submit" class="primary">OK</button></form>
+  </dialog>
+  <noscript>This generator requires JavaScript.</noscript>
+</body>
+</html>
